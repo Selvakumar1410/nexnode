@@ -101,8 +101,8 @@ export function GatekeeperPanel({
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold">
-          Day {String(node.nodeNumber).padStart(2, '0')} Readiness Check
+        <h3 className="text-sm font-bold">
+          Day <span className="font-mono">{String(node.nodeNumber).padStart(2, '0')}</span> Readiness Check
         </h3>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
           Answer in plain English or pseudocode to verify your understanding before unlocking the next day.
@@ -133,7 +133,7 @@ export function GatekeeperPanel({
                 setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
               }
               placeholder="Write your explanation, Big-O complexity, and edge cases..."
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--brand)]"
             />
           </div>
         ))}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -20,14 +21,15 @@ import {
   Pause,
   Play,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   ShieldCheck,
   Snowflake,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import { EXPO_OUT } from './MotionPrimitives';
 import { buildDayAptitude, buildDayCoreCs } from '@/lib/curriculum';
 import {
   AptitudeQuestion,
@@ -377,46 +379,42 @@ export function FocusStudyRoom({
           </div>
         </div>
 
-        {/* 3-Step Focus Stepper */}
-        <nav className="hidden lg:flex items-center bg-[var(--bg-elevated)] p-1 rounded-full text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setStep('lesson')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full cursor-pointer ${
-              step === 'lesson'
-                ? 'bg-[var(--brand)] text-white'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            1. Visual Lesson
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep('practice')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full cursor-pointer ${
-              step === 'practice'
-                ? 'bg-[var(--brand)] text-white'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            2. Practice &amp; Aptitude
-          </button>
-          {node.status === 'active' && (
-            <button
-              type="button"
-              onClick={() => setStep('gate')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full cursor-pointer ${
-                step === 'gate'
-                  ? 'bg-[var(--brand)] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              3. Mentor Gate
-            </button>
-          )}
+        {/* 3-Step Spring Focus Stepper */}
+        <nav className="hidden lg:flex items-center bg-[var(--bg-elevated)] p-1 rounded-full text-xs font-semibold border border-[var(--border-hairline)]">
+          {(
+            [
+              { id: 'lesson', label: '1. Visual Lesson', icon: BookOpen, show: true },
+              { id: 'practice', label: '2. Practice & Aptitude', icon: Code2, show: true },
+              { id: 'gate', label: '3. Mentor Gate', icon: ShieldCheck, show: node.status === 'active' },
+            ] as const
+          )
+            .filter((s) => s.show)
+            .map((s) => {
+              const Icon = s.icon;
+              const isStepActive = step === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setStep(s.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
+                    isStepActive
+                      ? 'text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isStepActive && (
+                    <motion.span
+                      layoutId="nexnode-study-step"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-[var(--brand)]"
+                    />
+                  )}
+                  <Icon className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">{s.label}</span>
+                </button>
+              );
+            })}
         </nav>
 
         {/* Timer + Ask Mentor */}
@@ -508,7 +506,15 @@ export function FocusStudyRoom({
       {/* Main Content + Optional Ask Mentor Side Chat */}
       <div className="flex-1 flex min-h-0 relative">
         <div className="flex-1 overflow-y-auto p-5 md:p-8">
-          <div className="max-w-5xl mx-auto space-y-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: EXPO_OUT }}
+              className="max-w-5xl mx-auto space-y-6"
+            >
             {/* STEP 1: VISUAL LESSON */}
             {step === 'lesson' && (
               <>
@@ -532,7 +538,7 @@ export function FocusStudyRoom({
                       {loadingGuide ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand)]" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-[var(--brand)]" />
+                        <RefreshCw className="w-3.5 h-3.5 text-[var(--brand)]" />
                       )}
                       {loadingGuide ? 'Generating Lesson...' : 'Refresh Lesson'}
                     </button>
@@ -594,9 +600,9 @@ export function FocusStudyRoom({
                         )}
 
                         {c.codeSnippet && (
-                          <div className="lg:col-span-6 rounded-2xl bg-[#0f172a] text-slate-100 p-5 flex flex-col">
+                          <div className="lg:col-span-6 rounded-2xl bg-[var(--bg-code)] border border-[var(--border-hairline)] text-zinc-100 p-5 flex flex-col">
                             <div className="flex items-center justify-between mb-2.5">
-                              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
                                 Reference Pattern
                               </span>
                               <button
@@ -877,7 +883,7 @@ export function FocusStudyRoom({
                         placeholder={`// Write your pseudocode, dry run, or solution for ${
                           node.problems[0]?.title || node.title
                         }...`}
-                        className="w-full rounded-xl bg-[#0f172a] text-slate-100 p-3.5 font-mono text-xs leading-relaxed placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
+                        className="w-full rounded-xl bg-[var(--bg-code)] border border-[var(--border-hairline)] text-zinc-100 p-3.5 font-mono text-xs leading-relaxed placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                       />
                     </div>
 
@@ -942,12 +948,20 @@ export function FocusStudyRoom({
                 />
               </div>
             )}
-          </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Slide-Over Ask Mentor Q&A Panel */}
-        {mentorOpen && (
-          <aside className="w-full sm:w-96 border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0">
+        <AnimatePresence>
+          {mentorOpen && (
+            <motion.aside
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 24 }}
+              transition={{ duration: 0.22, ease: EXPO_OUT }}
+              className="w-full sm:w-96 border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0"
+            >
             <div className="p-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold">Ask NexNode Mentor</div>
@@ -1029,8 +1043,9 @@ export function FocusStudyRoom({
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>
-          </aside>
-        )}
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
 
       {node.status === 'completed' && (

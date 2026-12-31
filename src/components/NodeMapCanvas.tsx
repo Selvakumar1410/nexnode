@@ -34,8 +34,8 @@ export function NodeMapCanvas({
   onSelectNode,
 }: NodeMapCanvasProps) {
   const { theme } = useTheme();
-  const canvasBg = theme === 'dark' ? '#0b0e14' : '#f8fafc';
-  const dotColor = theme === 'dark' ? '#1e2636' : '#cbd5e1';
+  const canvasBg = theme === 'dark' ? '#09090b' : '#faf9f6';
+  const dotColor = theme === 'dark' ? '#27272a' : '#d4d4d8';
 
   const flowNodes: Node[] = useMemo(() => {
     return nodes.map((n, idx) => {
@@ -94,13 +94,11 @@ export function NodeMapCanvas({
           stroke: isIlluminated
             ? '#10b981'
             : isActivePath
-            ? theme === 'dark'
-              ? '#3b82f6'
-              : '#0070f3'
+            ? '#e8714a'
             : theme === 'dark'
-            ? '#3b4459'
-            : '#cbd5e1',
-          strokeWidth: isIlluminated || isActivePath ? 2.2 : 1.5,
+            ? '#27272a'
+            : '#d4d4d8',
+          strokeWidth: isIlluminated || isActivePath ? 2 : 1.5,
           strokeDasharray: isIlluminated ? undefined : '5 5',
         },
       };

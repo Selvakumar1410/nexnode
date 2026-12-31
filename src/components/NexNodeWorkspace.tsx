@@ -52,6 +52,7 @@ import { NodeMapCanvas } from './NodeMapCanvas';
 import { OnboardingFlow } from './OnboardingFlow';
 import { RevisionLogView } from './RevisionLogView';
 import { ScheduleListView } from './ScheduleListView';
+import { AnimatedNumber } from './MotionPrimitives';
 import { useTheme } from './ThemeProvider';
 
 const AUTH_STORAGE_KEY = 'nexnode_auth_user_v1';
@@ -600,82 +601,79 @@ export function NexNodeWorkspace() {
           )}
 
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-[var(--brand)] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-              N
+            <div className="w-7 h-7 rounded-md bg-[var(--text-primary)] text-[var(--bg-app)] flex items-center justify-center font-mono font-bold text-xs tracking-tighter shrink-0">
+              N/
             </div>
             <div className="min-w-0">
               <div className="text-sm font-bold tracking-tight truncate">
                 {state.config.targetCompany} — {state.config.targetRole}
               </div>
-              <div className="text-[11px] text-[var(--text-muted)] truncate">
-                {authUser.name} • {state.config.totalDays}-day plan
+              <div className="font-mono text-[10px] text-[var(--text-muted)] truncate">
+                {authUser.name} • {state.config.totalDays}-day sprint
               </div>
             </div>
           </div>
         </div>
 
-        {/* Center Floating Pill View Switcher */}
-        <nav className="hidden md:flex items-center bg-[var(--bg-elevated)] p-1 rounded-full text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setActiveTab('roadmap')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'roadmap'
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Map className="w-3.5 h-3.5" />
-            Roadmap
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('schedule')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'schedule'
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <ListTodo className="w-3.5 h-3.5" />
-            Schedule
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('revision')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'revision'
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <BookMarked className="w-3.5 h-3.5" />
-            Revision Log
-            {unmasteredCount > 0 && (
-              <span className="px-1.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px]">
-                {unmasteredCount}
-              </span>
-            )}
-          </button>
+        {/* Center Spring-Animated Floating Pill View Switcher */}
+        <nav className="hidden md:flex items-center bg-[var(--bg-elevated)] p-1 rounded-full text-xs font-semibold border border-[var(--border-hairline)]">
+          {(
+            [
+              { id: 'roadmap', label: 'Roadmap', icon: Map },
+              { id: 'schedule', label: 'Schedule', icon: ListTodo },
+              { id: 'revision', label: 'Revision Log', icon: BookMarked },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const isTabActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isTabActive && (
+                  <motion.span
+                    layoutId="nexnode-nav-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-[var(--bg-surface)]"
+                    style={{ boxShadow: 'var(--card-shadow)' }}
+                  />
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{item.label}</span>
+                {item.id === 'revision' && unmasteredCount > 0 && (
+                  <span className="relative z-10 px-1.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] font-mono text-[10px]">
+                    {unmasteredCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] text-xs">
+          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs">
             <div className="w-16 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full bg-emerald-500 transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <span className="text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
-              {completedCount}/{state.nodes.length}
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+              <AnimatedNumber value={completedCount} />/{state.nodes.length}
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--bg-elevated)] text-xs font-semibold tabular-nums">
-            <Flame className="w-3.5 h-3.5 text-amber-500" />
-            {state.currentStreak}d
+          <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-xs font-semibold tabular-nums">
+            <Flame className="w-3.5 h-3.5 text-[var(--brand)]" />
+            <AnimatedNumber value={state.currentStreak} suffix="d" />
           </div>
 
           <button

@@ -45,15 +45,13 @@ export function RoadmapNodeCard({ data }: NodeProps) {
   return (
     <div
       onClick={() => onSelect(nodeData.id)}
-      className={`group relative w-[268px] rounded-2xl p-4 transition-all duration-150 cursor-pointer select-none ${
-        isActive
-          ? 'bg-[var(--bg-surface)]'
-          : isCompleted
+      className={`group relative w-[272px] rounded-2xl p-4 transition-all duration-150 cursor-pointer select-none ${
+        isActive || isCompleted
           ? 'bg-[var(--bg-surface)]'
           : isFrozen
-          ? 'bg-[var(--bg-surface)] ring-2 ring-sky-400'
-          : 'bg-[var(--bg-card-locked)] opacity-75 hover:opacity-100'
-      } ${isSelected && !isActive ? 'ring-2 ring-[var(--brand)]' : ''}`}
+          ? 'bg-[var(--bg-surface)] ring-1 ring-sky-400/70'
+          : 'bg-[var(--bg-card-locked)] hover:bg-[var(--bg-surface)]'
+      } ${isSelected && !isActive ? 'ring-1 ring-[var(--brand)]' : ''}`}
       style={{
         boxShadow: isActive ? 'var(--card-shadow-active)' : 'var(--card-shadow)',
       }}
@@ -69,7 +67,7 @@ export function RoadmapNodeCard({ data }: NodeProps) {
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5">
           <span
-            className={`font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+            className={`font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 ${
               isActive
                 ? 'bg-[var(--brand)] text-white'
                 : isCompleted
@@ -79,12 +77,15 @@ export function RoadmapNodeCard({ data }: NodeProps) {
                 : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
             }`}
           >
+            {isActive && (
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            )}
             {isActive
               ? `TODAY • ${String(nodeNumber).padStart(2, '0')}`
               : `DAY ${String(nodeNumber).padStart(2, '0')}`}
           </span>
           {isBossNode && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300">
               <Crown className="w-2.5 h-2.5" />
               {isFinalNode ? 'FINAL' : 'MOCK'}
             </span>
@@ -92,40 +93,44 @@ export function RoadmapNodeCard({ data }: NodeProps) {
         </div>
 
         {isCompleted && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             {gateScore ?? 100}%
           </span>
         )}
         {isFrozen && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-500">
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-sky-500">
             <Snowflake className="w-3.5 h-3.5" />
             Frozen
           </span>
         )}
         {isLocked && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--text-muted)]">
             {scheduledDateLabel}
             <Lock className="w-3 h-3" />
           </span>
         )}
       </div>
 
-      {/* Title & Subtitle */}
+      {/* Title & Subtitle — crisp contrast even on locked nodes */}
       <h3
         className={`text-[13px] font-bold leading-snug line-clamp-1 ${
-          isLocked ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
+          isLocked ? 'text-[var(--text-primary)]/85' : 'text-[var(--text-primary)]'
         }`}
       >
         {title}
       </h3>
-      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-1">
+      <p
+        className={`text-[11px] mt-0.5 line-clamp-1 ${
+          isLocked ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]'
+        }`}
+      >
         {subtitle}
       </p>
 
       {/* Footer */}
       <div className="mt-3 pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px]">
-        <span className="text-[var(--text-muted)]">
+        <span className="font-mono text-[10px] text-[var(--text-muted)]">
           {isLocked
             ? `${estimatedMins}m planned`
             : isFrozen
@@ -138,7 +143,7 @@ export function RoadmapNodeCard({ data }: NodeProps) {
             <ArrowRight className="w-3 h-3" />
           </span>
         ) : (
-          <span className="text-[10px] font-medium text-[var(--text-muted)]">
+          <span className="font-mono text-[10px] font-medium text-[var(--text-muted)]">
             Locked
           </span>
         )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowRight,
@@ -18,8 +19,11 @@ export function VisualFlowchart({ steps }: { steps: FlowStep[] }) {
   if (!steps || steps.length === 0) return null;
 
   return (
-    <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand)] mb-4">
+    <div
+      className="rounded-2xl bg-[var(--bg-surface)] p-5"
+      style={{ boxShadow: 'var(--card-shadow)' }}
+    >
+      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--brand)] mb-4">
         Visual Execution Flow
       </div>
 
@@ -96,10 +100,13 @@ export function InteractiveDryRun({ steps }: { steps: DryRunStep[] }) {
   const current = steps[Math.min(stepIdx, steps.length - 1)];
 
   return (
-    <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4">
+    <div
+      className="rounded-2xl bg-[var(--bg-surface)] p-5 space-y-4"
+      style={{ boxShadow: 'var(--card-shadow)' }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand)]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--brand)]">
             Interactive Dry-Run Visualizer
           </div>
           <div className="text-xs font-bold mt-0.5">{current.stepLabel}</div>
@@ -196,15 +203,17 @@ export function InteractiveDryRun({ steps }: { steps: DryRunStep[] }) {
                     ))}
                   </div>
 
-                  <div
-                    className={`min-w-[48px] px-3 h-12 rounded-xl border-2 flex items-center justify-center font-mono text-sm font-bold transition-all ${
+                  <motion.div
+                    layout
+                    transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                    className={`min-w-[48px] px-3 h-12 rounded-xl border-2 flex items-center justify-center font-mono text-sm font-bold transition-colors ${
                       isHighlighted
                         ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] scale-105'
                         : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                     }`}
                   >
                     {val}
-                  </div>
+                  </motion.div>
 
                   <span className="text-[10px] font-mono text-[var(--text-muted)]">
                     [{idx}]
@@ -272,10 +281,11 @@ export function AptitudeMiniDrill({
         return (
           <div
             key={q.id}
-            className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3"
+            className="rounded-2xl bg-[var(--bg-surface)] p-4 space-y-3"
+            style={{ boxShadow: 'var(--card-shadow)' }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
                 Aptitude Q{idx + 1} • {q.topic}
               </span>
               {answered && (
