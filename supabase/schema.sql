@@ -99,3 +99,115 @@ create policy "roadmaps_all_own" on public.roadmaps for all to authenticated usi
 create policy "roadmap_nodes_all_own" on public.roadmap_nodes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "gate_evaluations_all_own" on public.gate_evaluations for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "weakness_memory_all_own" on public.weakness_memory for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Guest + Google Usage Tracking & Unique Visitor Rollup
+create schema if not exists private;
+
+create table if not exists public.usage_sessions (
+  id uuid primary key default gen_random_uuid(),
+  visitor_id text not null unique,
+  auth_mode text not null check (auth_mode in ('google', 'guest')),
+  auth_user_id uuid references auth.users(id) on delete set null,
+  display_name text not null,
+  email text,
+  target_company text,
+  target_role text,
+  total_days integer,
+  roadmaps_created integer not null default 0,
+  gates_passed integer not null default 0,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create table if not exists public.activity_events (
+  id uuid primary key default gen_random_uuid(),
+  visitor_id text not null,
+  auth_mode text not null check (auth_mode in ('google', 'guest')),
+  auth_user_id uuid references auth.users(id) on delete set null,
+  event_type text not null check (event_type in ('session_start', 'roadmap_created', 'gate_evaluated')),
+  display_name text not null,
+  email text,
+  metadata_json jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_usage_sessions_mode on public.usage_sessions(auth_mode, last_seen_at desc);
+create index if not exists idx_activity_events_created on public.activity_events(created_at desc);
+create index if not exists idx_activity_events_visitor on public.activity_events(visitor_id, created_at desc);
+
+alter table public.usage_sessions enable row level security;
+alter table public.activity_events enable row level security;
+
+grant insert on table public.activity_events to anon, authenticated;
+
+create policy "usage_sessions_select_own"
+  on public.usage_sessions
+  for select
+  to authenticated
+  using ((select auth.uid()) = auth_user_id);
+
+create policy "activity_events_insert_bounded"
+  on public.activity_events
+  for insert
+  to anon, authenticated
+  with check (
+    char_length(visitor_id) between 1 and 128
+    and char_length(display_name) between 1 and 120
+  );
+
+create or replace function private.sync_usage_session()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.usage_sessions (
+    visitor_id,
+    auth_mode,
+    auth_user_id,
+    display_name,
+    email,
+    target_company,
+    target_role,
+    total_days,
+    roadmaps_created,
+    gates_passed,
+    first_seen_at,
+    last_seen_at
+  )
+  values (
+    new.visitor_id,
+    new.auth_mode,
+    new.auth_user_id,
+    new.display_name,
+    new.email,
+    nullif(new.metadata_json->>'targetCompany', ''),
+    nullif(new.metadata_json->>'targetRole', ''),
+    nullif(new.metadata_json->>'totalDays', '')::integer,
+    case when new.event_type = 'roadmap_created' then 1 else 0 end,
+    case when new.event_type = 'gate_evaluated' and coalesce((new.metadata_json->>'passed')::boolean, false) then 1 else 0 end,
+    new.created_at,
+    new.created_at
+  )
+  on conflict (visitor_id) do update set
+    auth_mode = excluded.auth_mode,
+    auth_user_id = coalesce(excluded.auth_user_id, public.usage_sessions.auth_user_id),
+    display_name = excluded.display_name,
+    email = coalesce(excluded.email, public.usage_sessions.email),
+    target_company = coalesce(nullif(new.metadata_json->>'targetCompany', ''), public.usage_sessions.target_company),
+    target_role = coalesce(nullif(new.metadata_json->>'targetRole', ''), public.usage_sessions.target_role),
+    total_days = coalesce(nullif(new.metadata_json->>'totalDays', '')::integer, public.usage_sessions.total_days),
+    roadmaps_created = public.usage_sessions.roadmaps_created + (case when new.event_type = 'roadmap_created' then 1 else 0 end),
+    gates_passed = public.usage_sessions.gates_passed + (case when new.event_type = 'gate_evaluated' and coalesce((new.metadata_json->>'passed')::boolean, false) then 1 else 0 end),
+    last_seen_at = new.created_at;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_usage_session on public.activity_events;
+create trigger trg_sync_usage_session
+  after insert on public.activity_events
+  for each row
+  execute function private.sync_usage_session();

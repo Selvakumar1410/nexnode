@@ -27,6 +27,7 @@ import {
   generateRoadmapNodes,
 } from '@/lib/curriculum';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { trackActivity } from '@/lib/trackActivity';
 import {
   createSupabaseRoadmap,
   insertWeaknessesToSupabase,
@@ -146,6 +147,16 @@ export function NexNodeWorkspace() {
     }
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
 
+    try {
+      const sessionTrackKey = `nexnode_tracked_session_${authUser.id}`;
+      if (!sessionStorage.getItem(sessionTrackKey)) {
+        sessionStorage.setItem(sessionTrackKey, '1');
+        void trackActivity(authUser, 'session_start');
+      }
+    } catch {
+      // ignore sessionStorage blocks
+    }
+
     let cancelled = false;
     const loadState = async () => {
       if (isSupabaseConfigured && authUser.provider === 'google') {
@@ -207,6 +218,12 @@ export function NexNodeWorkspace() {
     setSelectedNodeId(nodes[0]?.id || null);
     if (authUser) {
       void createSupabaseRoadmap(authUser, config, nodes);
+      void trackActivity(authUser, 'roadmap_created', {
+        targetCompany: config.targetCompany,
+        targetRole: config.targetRole,
+        totalDays: config.totalDays,
+        strictnessMode: config.strictnessMode,
+      });
     }
     showToast(
       'Roadmap Created',
@@ -454,6 +471,12 @@ export function NexNodeWorkspace() {
         if (nextNode) void syncNodeUpdateToSupabase(authUser, nextNode);
         void syncUserMetricsToSupabase(authUser, nextStreak, prev.skipsUsedThisWeek);
         void markWeaknessesMasteredInSupabase(authUser, masteredIds);
+        void trackActivity(authUser, 'gate_evaluated', {
+          dayNumber: updatedNodes[idx].nodeNumber,
+          nodeTitle: updatedNodes[idx].title,
+          score,
+          passed: true,
+        });
       }
 
       return {
