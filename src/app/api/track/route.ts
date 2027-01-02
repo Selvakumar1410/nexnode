@@ -39,13 +39,27 @@ function buildNotificationText(payload: Required<Pick<TrackPayload, 'authMode' |
   return `NexNode Active User [${modeLabel}]\nUser: ${who}`;
 }
 
+async function postAndVerifyOk(
+  label: string,
+  url: string,
+  init: RequestInit
+): Promise<boolean> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.warn(`${label} notification failed (${res.status}):`, errText);
+    return false;
+  }
+  return true;
+}
+
 async function dispatchOptionalNotifications(text: string): Promise<boolean> {
-  const jobs: Promise<unknown>[] = [];
+  const jobs: Promise<boolean>[] = [];
 
   const webhookUrl = process.env.NOTIFY_WEBHOOK_URL?.trim();
   if (webhookUrl) {
     jobs.push(
-      fetch(webhookUrl, {
+      postAndVerifyOk('Webhook', webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: text, text }),
@@ -58,12 +72,16 @@ async function dispatchOptionalNotifications(text: string): Promise<boolean> {
   const tgChatId = process.env.TELEGRAM_CHAT_ID?.trim();
   if (tgToken && tgChatId) {
     jobs.push(
-      fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: tgChatId, text }),
-        signal: AbortSignal.timeout(4000),
-      })
+      postAndVerifyOk(
+        'Telegram',
+        `https://api.telegram.org/bot${tgToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: tgChatId, text }),
+          signal: AbortSignal.timeout(4000),
+        }
+      )
     );
   }
 
@@ -72,14 +90,16 @@ async function dispatchOptionalNotifications(text: string): Promise<boolean> {
   if (resendKey && toEmail) {
     const firstLine = text.split('\n')[0] || 'NexNode User Activity';
     jobs.push(
-      fetch('https://api.resend.com/emails', {
+      postAndVerifyOk('Resend', 'https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${resendKey}`,
         },
         body: JSON.stringify({
-          from: process.env.NOTIFY_FROM_EMAIL?.trim() || 'NexNode <onboarding@resend.dev>',
+          from:
+            process.env.NOTIFY_FROM_EMAIL?.trim() ||
+            'NexNode <onboarding@resend.dev>',
           to: [toEmail],
           subject: firstLine,
           text,
@@ -91,7 +111,7 @@ async function dispatchOptionalNotifications(text: string): Promise<boolean> {
 
   if (jobs.length === 0) return false;
   const results = await Promise.allSettled(jobs);
-  return results.some((r) => r.status === 'fulfilled');
+  return results.some((r) => r.status === 'fulfilled' && r.value === true);
 }
 
 export async function POST(req: NextRequest) {
